@@ -200,7 +200,8 @@ struct Proxy
     String Certificate;                  // Certificate for mTLS
     String PrivateKeyPem;                // Private key for mTLS
     
-    // VLESS encryption
+    // Keep REALITY distinct from TLS even when the public key is missing.
+    String VlessSecurity;
     String VlessEncryption;              // mlkem768x25519plus.native/xorpub/random.1rtt/0rtt
     
     // WebSocket additional options

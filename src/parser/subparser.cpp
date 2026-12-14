@@ -1411,6 +1411,7 @@ void explodeClash(Node yamlnode, std::vector<Proxy> &nodes)
             vlessConstruct(node, group, ps, server, port, uuid, sni, alpn, type, net, mode, host, path, fingerprint, flow, xtls, public_key, short_id, client_fingerprint, udp, tfo, scv, underlying_proxy);
             node.TLSSecure = tls == "tls";
             // Assign new parameters to node for VLESS
+            node.VlessSecurity = singleproxy["reality-opts"].IsDefined() ? "reality" : tls;
             node.IpVersion = ip_version;
             node.EchEnable = ech_enable;
             node.EchConfig = ech_config;
@@ -2229,6 +2230,9 @@ void explodeStdVLESS(std::string vless, Proxy &node) {
     if (remarks.empty())
         remarks = add + ":" + port;
     node.TLSSecure = security == "tls" || security == "reality";
+    node.VlessSecurity = security;
+    node.VlessEncryption = getUrlArg(addition, "encryption");
+    node.FakeType = type;
     vlessConstruct(node, VLESS_DEFAULT_GROUP, remarks, add, port, uuid, sni, alpn, type, net, mode, host, path, fingerprint, flow, xtls, public_key, short_id, "", tribool(), tfo, scv, "");
 }
 

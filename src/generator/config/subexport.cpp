@@ -898,6 +898,54 @@ std::string generatePeer(Proxy &node, bool client_id_as_reserved = false)
     return result;
 }
 
+static std::string surfboardVless(const Proxy &node, const tribool &scv)
+{
+    const bool reality = node.VlessSecurity == "reality";
+    if((!reality && node.VlessSecurity != "tls") || node.TransferProtocol != "tcp" ||
+       (!node.FakeType.empty() && node.FakeType != "none") ||
+       (!node.VlessEncryption.empty() && node.VlessEncryption != "none") ||
+       (!node.Flow.empty() && node.Flow != "xtls-rprx-vision" && node.Flow != "xtls-rprx-vision-udp443") ||
+       !node.Fingerprint.empty() || !node.Certificate.empty() || !node.Port ||
+       !regMatch(node.UUID, "[a-zA-Z0-9_-]+") || !regMatch(node.Hostname, R"([a-zA-Z0-9_.:\[\]-]+)") ||
+       node.Remark.find_first_of("\r\n") != std::string::npos)
+        return {};
+
+    std::string proxy = "vless, " + node.Hostname + ", " + std::to_string(node.Port) + ", username=" + node.UUID;
+    if(reality)
+    {
+        if(!regMatch(node.PublicKey, "[A-Za-z0-9+/_-]{43}=?") ||
+           (!node.ShortID.empty() && !regMatch(node.ShortID, "(?:[0-9a-fA-F]{2}){1,8}")))
+            return {};
+        proxy += ", reality-public-key=" + node.PublicKey;
+        if(!node.ShortID.empty())
+            proxy += ", reality-short-id=" + node.ShortID;
+    }
+    else
+    {
+        if(!node.PublicKey.empty() || !node.ShortID.empty())
+            return {};
+        proxy += ", tls=true";
+        if(!scv.is_undef())
+            proxy += ", skip-cert-verify=" + scv.get_str();
+    }
+    if(!node.SNI.empty())
+    {
+        if(!regMatch(node.SNI, "[a-zA-Z0-9_.:-]+"))
+            return {};
+        proxy += ", sni=" + node.SNI;
+    }
+    if(!node.Flow.empty())
+        proxy += ", flow=" + node.Flow;
+    if(!node.Alpn.empty())
+    {
+        const auto alpn = urlDecode(join(node.Alpn, ","));
+        if(!regMatch(alpn, "[a-zA-Z0-9./_-]+(?:,[a-zA-Z0-9./_-]+)*"))
+            return {};
+        proxy += ", alpn=\"" + alpn + "\"";
+    }
+    return proxy;
+}
+
 std::string proxyToSurge(std::vector<Proxy> &nodes, const std::string &base_conf, std::vector<RulesetContent> &ruleset_content_array, const ProxyGroupConfigs &extra_proxy_group, int surge_ver, extra_settings &ext)
 {
     INIReader ini;
@@ -953,6 +1001,13 @@ std::string proxyToSurge(std::vector<Proxy> &nodes, const std::string &base_conf
 
         switch (x.Type)
         {
+        case ProxyType::VLESS:
+            if(surge_ver != -3)
+                continue;
+            proxy = surfboardVless(x, scv);
+            if(proxy.empty())
+                continue;
+            break;
         case ProxyType::Shadowsocks:
             if(surge_ver >= 3 || surge_ver == -3)
             {

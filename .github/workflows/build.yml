@@ -52,6 +52,7 @@ jobs:
       with:
         files: ${{ matrix.artifact }}.tar.gz
         draft: true
+        prerelease: ${{ endsWith(github.ref_name, '-prerelease') }}
 
   macos_build:
     strategy:
@@ -91,6 +92,7 @@ jobs:
       with:
         files: ${{ matrix.artifact }}.tar.gz
         draft: true
+        prerelease: ${{ endsWith(github.ref_name, '-prerelease') }}
   
   windows_build:
     strategy:
@@ -146,3 +148,4 @@ jobs:
       with:
         files: ${{ matrix.artifact }}.7z
         draft: true
+        prerelease: ${{ endsWith(github.ref_name, '-prerelease') }}
