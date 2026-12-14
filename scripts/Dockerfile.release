@@ -1,0 +1,7 @@
+FROM alpine:3.22
+ARG TARGETARCH
+WORKDIR /base
+COPY ${TARGETARCH}/ ./
+ENV PATH="/base:${PATH}"
+EXPOSE 25500/tcp
+CMD ["/base/subconverter"]
