@@ -615,8 +615,11 @@ void proxyToClash(std::vector<Proxy> &nodes, YAML::Node &yamlnode, const ProxyGr
                 singleproxy["skip-cert-verify"] = scv.get();
             break;
         case ProxyType::VLESS:
+            if (x.VlessSecurity == "reality" && x.PublicKey.empty())
+                continue;
             singleproxy["type"] = "vless";
-            singleproxy["tls"] = true;
+            // Preserve the existing TLS default unless the source explicitly opts out.
+            singleproxy["tls"] = x.VlessSecurity != "none" || !x.PublicKey.empty();
             // Output packet-encoding, xudp, packet-addr only if explicitly set
             if (!x.PacketEncoding.empty())
                 singleproxy["packet-encoding"] = x.PacketEncoding;
@@ -697,17 +700,17 @@ void proxyToClash(std::vector<Proxy> &nodes, YAML::Node &yamlnode, const ProxyGr
                 // Fallback for backward compatibility
                 singleproxy["flow"] = x.Flow;
             }
-            if (!x.PublicKey.empty() && !x.ShortID.empty()) {
+            if (!x.PublicKey.empty()) {
                 singleproxy["reality-opts"]["public-key"] = x.PublicKey;
                 singleproxy["reality-opts"]["short-id"] = x.ShortID;
-                if (!x.ClientFingerprint.empty()) {
-                    singleproxy["client-fingerprint"] = x.ClientFingerprint;
-                } else if (!x.Fingerprint.empty()) {
-                    singleproxy["client-fingerprint"] = x.Fingerprint;
-                } else {
-                    singleproxy["client-fingerprint"] = "random";
-                }
+                // A hexadecimal ID such as 0012 must survive YAML round trips verbatim.
+                if (!x.ShortID.empty() && x.ShortID.find_first_not_of("0123456789eE") == std::string::npos)
+                    singleproxy["reality-opts"]["short-id"].SetTag("tag:yaml.org,2002:str");
             }
+            if (!x.ClientFingerprint.empty())
+                singleproxy["client-fingerprint"] = x.ClientFingerprint;
+            else if (!x.PublicKey.empty())
+                singleproxy["client-fingerprint"] = "random";
             if (!scv.is_undef())
                 singleproxy["skip-cert-verify"] = scv.get();
             break;

@@ -157,11 +157,13 @@ ENDIF()
 
 IF(BUILD_TESTING)
     ENABLE_TESTING()
-    ADD_EXECUTABLE(surfboard_vless_test tests/surfboard_vless.cpp)
-    TARGET_COMPILE_DEFINITIONS(surfboard_vless_test PRIVATE NO_JS_RUNTIME NO_WEBGET)
-    TARGET_INCLUDE_DIRECTORIES(surfboard_vless_test PRIVATE ${YAML_CPP_INCLUDE_DIRS} ${RAPIDJSON_INCLUDE_DIRS} ${PCRE2_INCLUDE_DIRS})
-    TARGET_LINK_LIBRARIES(surfboard_vless_test PRIVATE ${BUILD_TARGET_NAME})
-    ADD_TEST(NAME surfboard_vless COMMAND surfboard_vless_test)
+    FOREACH(test_name surfboard_vless clash_vless)
+        ADD_EXECUTABLE(${test_name}_test tests/${test_name}.cpp)
+        TARGET_COMPILE_DEFINITIONS(${test_name}_test PRIVATE NO_JS_RUNTIME NO_WEBGET)
+        TARGET_INCLUDE_DIRECTORIES(${test_name}_test PRIVATE ${YAML_CPP_INCLUDE_DIRS} ${RAPIDJSON_INCLUDE_DIRS} ${PCRE2_INCLUDE_DIRS})
+        TARGET_LINK_LIBRARIES(${test_name}_test PRIVATE ${BUILD_TARGET_NAME})
+        ADD_TEST(NAME ${test_name} COMMAND ${test_name}_test)
+    ENDFOREACH()
 ENDIF()
 
 ENDIF() #BUILD_STATIC_LIBRARY
